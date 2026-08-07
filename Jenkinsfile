@@ -13,7 +13,7 @@ pipeline {
                 checkout scm
             }
         }
-
+        
         stage('Deploy') {
             steps {
                 withCredentials([
@@ -23,40 +23,20 @@ pipeline {
                         passwordVariable: 'SSH_PASS'
                     )
                 ]) {
-
-                        sh """
-                        sshpass -p "$SSH_PASS" ssh \
-                            -o StrictHostKeyChecking=no \
-                            ${SSH_USER}@${SERVER_IP} << EOF
-                        
-                        set -e
-                        
-                        echo "===== Deploying ====="
-                        
-                        cd ${APP_DIR}
-                        
-                        pwd
-                        ls -la
-                        
-                        echo "Pulling latest code..."
-                        git pull origin main
-                        
-                        echo "Installing dependencies..."
-                        uv sync
-                        
-                        echo "Stopping existing server..."
-                        pkill -f "uv run main.py" || true
-                        
-                        echo "Starting FastAPI server..."
-                        nohup uv run main.py > app.log 2>&1 &
-                        
-                        echo "Deployment completed."
-                        
-                        EOF
-                        """
+                    sh '''
+                    sshpass -p "$SSH_PASS" ssh \
+                        -o StrictHostKeyChecking=no \
+                        "$SSH_USER@10.243.161.73" \
+                        "cd /home/sriram/first-jenkins-deploy && \
+                         git pull origin main && \
+                         uv sync && \
+                         pkill -f 'uv run main.py' || true && \
+                         nohup uv run main.py > app.log 2>&1 &"
+                    '''
                 }
             }
         }
+        
     }
 
     post {
