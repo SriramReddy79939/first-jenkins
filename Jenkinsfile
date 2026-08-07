@@ -8,6 +8,12 @@ pipeline {
 
     stages {
 
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
         stage('Deploy') {
             steps {
                 withCredentials([
@@ -22,6 +28,7 @@ sh """
 sshpass -p "$SSH_PASS" ssh \
     -o StrictHostKeyChecking=no \
     ${SSH_USER}@${SERVER_IP} <<EOF
+
 set -e
 
 echo "===== Deploying ====="
@@ -35,7 +42,6 @@ echo "Pulling latest code..."
 git pull origin main
 
 echo "Installing dependencies..."
-export PATH=\$HOME/.local/bin:\$PATH
 uv sync
 
 echo "Stopping existing server..."
@@ -45,6 +51,7 @@ echo "Starting FastAPI server..."
 nohup uv run main.py > app.log 2>&1 &
 
 echo "Deployment completed."
+
 EOF
 """
                 }
